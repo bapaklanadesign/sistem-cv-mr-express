@@ -27,6 +27,7 @@ export type Database = {
           result: string
           transaction_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id: string
@@ -63,6 +64,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -95,6 +97,7 @@ export type Database = {
           rows_total: number
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string
@@ -132,6 +135,7 @@ export type Database = {
           packing_list_id: string | null
           summary: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string | null
@@ -176,6 +180,7 @@ export type Database = {
           weight_kg: number
           width_cm: number | null
         }
+        ComputedFields: never
         Insert: {
           condition?: string
           created_at?: string
@@ -232,6 +237,7 @@ export type Database = {
           scanned_by_name: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           id?: string
@@ -294,6 +300,7 @@ export type Database = {
           vessel_id: string | null
           voyage_no: string | null
         }
+        ComputedFields: never
         Insert: {
           consignee_id: string
           container_no?: string | null
@@ -404,6 +411,7 @@ export type Database = {
           phone: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           city?: string | null
@@ -442,6 +450,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           city?: string | null
           code?: string | null
@@ -473,6 +482,7 @@ export type Database = {
           packing_list_id: string
           to_status: Database["public"]["Enums"]["pl_status"]
         }
+        ComputedFields: never
         Insert: {
           changed_at?: string
           changed_by?: string | null
@@ -514,6 +524,7 @@ export type Database = {
           operator: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           call_sign?: string | null
           created_at?: string
@@ -544,6 +555,7 @@ export type Database = {
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string
@@ -572,6 +584,7 @@ export type Database = {
           id: string
           notes: string | null
         }
+        ComputedFields: never
         Insert: {
           account_name: string
           as_of: string
@@ -617,6 +630,7 @@ export type Database = {
           tx_type: Database["public"]["Enums"]["tx_type"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           account_id: string
           amount: number
@@ -689,6 +703,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           disabled_at?: string | null
@@ -720,6 +735,7 @@ export type Database = {
           transfer_in: number | null
           transfer_out: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
     }
@@ -737,7 +753,10 @@ export type Database = {
         }
         Returns: string
       }
-      _require_super_admin: { Args: never; Returns: undefined }
+      _require_super_admin: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       _role_label: {
         Args: { _role: Database["public"]["Enums"]["app_role"] }
         Returns: string
@@ -753,7 +772,7 @@ export type Database = {
       }
       admin_delete_user: { Args: { _user_id: string }; Returns: undefined }
       admin_list_users: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           active: boolean
           created_at: string
@@ -858,7 +877,7 @@ export type Database = {
         Returns: string
       }
       current_ledger: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["ledger"]
       }
       delete_bank_account: { Args: { p_id: string }; Returns: undefined }
@@ -893,8 +912,8 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      is_staff: { Args: never; Returns: boolean }
-      pl_actor_name: { Args: never; Returns: string }
+      is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
+      pl_actor_name: { Args: Record<PropertyKey, never>; Returns: string }
       pl_item_volume: {
         Args: {
           p_h: number
@@ -997,7 +1016,7 @@ export type Database = {
         }
         Returns: undefined
       }
-      setup_status: { Args: never; Returns: boolean }
+      setup_status: { Args: Record<PropertyKey, never>; Returns: boolean }
       update_bank_account: {
         Args: { p_id: string; p_name: string; p_sort_order: number }
         Returns: {
