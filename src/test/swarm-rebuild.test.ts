@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createSwarm, isSwarmLanding } from "@/lib/swarm-rebuild";
 describe("Swarm landing-only boundary", () => {
   it("allows only the public homepage", () => expect(isSwarmLanding("/")).toBe(true));
-  it.each(["/dashboard", "/dashboard-packing", "/login", "/setup", "/profil", "/transaksi", "/laporan", "/scan-koli", "/t/code", "/lacak/token", "/kontak"])("never starts on %s", (path) => expect(isSwarmLanding(path)).toBe(false));
+  it.each(["/dashboard", "/dashboard-packing", "/dashboard-pembukuan", "/admin", "/admin/users", "/superadmin", "/login", "/register", "/auth", "/settings", "/setup", "/profil", "/pengguna", "/packing-list", "/transaksi", "/laporan", "/scan-koli", "/t/code", "/lacak/token", "/kontak", "/unknown"])("never starts on %s", (path) => expect(isSwarmLanding(path)).toBe(false));
 });
 
 describe("Swarm cleanup", () => {
@@ -24,14 +24,24 @@ describe("Swarm cleanup", () => {
     expect(layer.childElementCount).toBe(0);
     frame.mockRestore(); document.documentElement.style.scrollBehavior = previous;
   });
-  it("refuses to create overlays on an internal page", () => {
-    history.replaceState({}, "", "/login");
+  it.each(["/login", "/register", "/dashboard", "/dashboard-packing", "/dashboard-pembukuan", "/admin/users", "/profil", "/packing-list", "/transaksi", "/laporan", "/unknown"])("refuses to initialize animation on %s", (path) => {
+    history.replaceState({}, "", path);
     const root = document.createElement("div"), layer = document.createElement("div");
     root.innerHTML = '<div class="target"></div>';
     const update = vi.fn(), engine = createSwarm(root, layer, update);
     engine.start({ order: [".target"] });
     expect(layer.childElementCount).toBe(0);
     expect(root.hasAttribute("data-swarm-running")).toBe(false);
+  });
+  it("respects reduced motion without creating animation jobs", () => {
+    history.replaceState({}, "", "/");
+    vi.spyOn(window, "matchMedia").mockReturnValue({ matches: true } as MediaQueryList);
+    const root = document.createElement("div"), layer = document.createElement("div");
+    root.innerHTML = '<div class="target"></div>';
+    const frame = vi.spyOn(window, "requestAnimationFrame");
+    createSwarm(root, layer, () => {}).start({ order: [".target"] });
+    expect(frame).not.toHaveBeenCalled();
+    expect(layer.childElementCount).toBe(0);
   });
   it("conceals everything before rebuilding, never fires a native click, and restores on completion", () => {
     history.replaceState({}, "", "/");

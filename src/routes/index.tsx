@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { JourneyHome } from "@/components/journey-home";
+import { SwarmRebuild } from "@/components/swarm-rebuild";
 import { publicHead } from "@/lib/public-shipping";
 
 export const Route = createFileRoute("/")({
@@ -9,4 +10,4 @@ export const Route = createFileRoute("/")({
   },
   component: Home,
 });
-function Home() { return <JourneyHome />; }
+function Home() { return <><JourneyHome /><SwarmRebuild /></>; }
