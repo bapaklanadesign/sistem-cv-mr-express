@@ -13,3 +13,8 @@
 - [x] Verify seven cursors, deconstruction, reconstruction, skip, completion and public-route exclusion; signed-in dashboard checks unavailable because the external Supabase cannot issue a preview session.
 - [x] Move progress HUD to bottom left and skip button to bottom right per latest request.
 - [x] User confirmed landing-only scope; dashboard, login and all internal pages remain excluded.
+
+# Natural multi-cursor refinement
+- [ ] Improve curved travel, overshoot, settling, idle motion and scan-following interaction.
+- [ ] Distribute visible targets across seven real operators without queue blocking.
+- [ ] Test parallel jobs, completion, skip and desktop/mobile visual motion.

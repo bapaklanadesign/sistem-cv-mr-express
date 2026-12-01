@@ -34,3 +34,4 @@ use the editor.
 - Lovable asset pointers are mirrored into `public/media` (`npm run sync:media`) and rewritten at build time; Firebase has no `/__l5e` proxy.
 - Both `/t/$trackingCode` and `/lacak/$token` render the same public tracking view and call the same token-gated RPC; the existing token identifies a Packing List, not a unique koli, so per-koli QR payloads must not discard koli identity without a persisted mapping.
 - Mount Swarm Rebuild only alongside JourneyHome in the public `/` route, never in shared layouts; guard initialization and animation frames with an exact `/` pathname check and restore styles, scroll, overlays and API on exit so internal pages never initialize animation.
+- Swarm scheduling assigns visible native targets to the least-used idle operators independently, caching target bounds per frame; offscreen targets cannot block visible jobs, and idle operators stay in view while waiting for scroll-story scenes.

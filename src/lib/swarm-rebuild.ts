@@ -19,6 +19,7 @@ type Operator = {
   item?: Item | undefined; phase: "idle" | "move" | "dwell" | "build";
   x: number; y: number; fx: number; fy: number; tx: number; ty: number;
   start: number; duration: number; bend: number; pace: number;
+  seed: number; jobs: number; ready: number; idleUntil: number;
 };
 
 /** Independent visual jobs; simulated clicks never dispatch native events. */
@@ -76,7 +77,9 @@ export function createSwarm(root: HTMLElement, layer: HTMLElement, update: (done
       const outline = make("swarm-outline"); outline.style.setProperty("--operator-color", color); outline.hidden = true;
       const scan = make("swarm-scan", outline);
       const x = i % 2 ? innerWidth + 60 : -80, y = 80 + Math.random() * Math.max(1, innerHeight - 200);
-      return { cursor, outline, scan, phase: "idle", x, y, fx: x, fy: y, tx: x, ty: y, start: 0, duration: 0, bend: 0, pace: .8 + Math.random() * .6 };
+      cursor.dataset.jobs = "0";
+      return { cursor, outline, scan, phase: "idle", x, y, fx: x, fy: y, tx: x, ty: y, start: 0, duration: 0, bend: 0, pace: .65 + Math.random() * .85,
+        seed: i * 2.4 + Math.random(), jobs: 0, ready: Math.random() * 200 / speed, idleUntil: 0 };
     });
     let done = 0, lastDone = -1, finish = 0, lastTime = performance.now();
     const begin = lastTime;
@@ -97,29 +100,39 @@ export function createSwarm(root: HTMLElement, layer: HTMLElement, update: (done
       op.outline.style.left = `${box.left}px`; op.outline.style.top = `${box.top}px`;
       op.outline.style.width = `${box.width}px`; op.outline.style.height = `${box.height}px`;
     };
+    // Read layout once per target per frame; an offscreen queue head must not block visible jobs.
+    const boxes = new Map<HTMLElement, DOMRect>();
+    const rect = (el: HTMLElement) => {
+      const cached = boxes.get(el);
+      if (cached) return cached;
+      const box = el.getBoundingClientRect(); boxes.set(el, box); return box;
+    };
     const claim = (op: Operator, now: number) => {
-      const item = items.find(it => it.state === "waiting");
+      const item = items.find(it => {
+        if (it.state !== "waiting") return false;
+        const box = rect(it.el);
+        if (box.width < 2 || box.height < 2 || (it.el.closest(".j-nav") && (box.bottom < 0 || box.left > innerWidth || box.right < 0))) {
+          it.state = "done"; done++; return false;
+        }
+        return box.bottom > 0 && box.top < innerHeight - 8 && box.right > 0 && box.left < innerWidth
+          && Math.abs(sceneScroll(it) - scrollY) <= 50;
+      });
       if (!item) return;
-      const desired = sceneScroll(item);
-      if (Math.abs(desired - scrollY) > 50) return;
-      const box = item.el.getBoundingClientRect();
-      // Hidden mobile navigation has no box, so it needs no visible reconstruction.
-      if (box.width < 2 || box.height < 2 || (item.el.closest(".j-nav") && (box.bottom < 0 || box.left > innerWidth || box.right < 0))) {
-        item.state = "done"; done++; return;
-      }
-      if (box.bottom < 0 || box.top > innerHeight - 8) return;
+      const box = rect(item.el);
       item.state = "working"; op.item = item; op.phase = "move";
       op.fx = op.x; op.fy = op.y;
       op.tx = clamp(box.left + box.width * (.1 + Math.random() * .25), 16, innerWidth - 90);
       op.ty = clamp(box.top + box.height * (.3 + Math.random() * .4), 72, innerHeight - 120);
       const distance = Math.hypot(op.tx - op.x, op.ty - op.y);
       op.duration = clamp((400 + distance * .8) * op.pace / speed, 180, 2200);
-      op.bend = (Math.random() - .5) * Math.min(distance, 400) * .6; op.start = now;
+      op.bend = (Math.random() < .5 ? -1 : 1) * (35 + Math.random() * 80 + Math.min(distance, 400) * .18); op.start = now;
+      op.cursor.dataset.target = String(items.indexOf(item));
     };
     update(0, targets.length, true);
     const tick = (now: number) => {
       if (!running || !isSwarmLanding(location.pathname)) { stop(); return; }
       const elapsed = now - begin, dt = Math.min(64, now - lastTime); lastTime = now;
+      boxes.clear();
       // Preserve the normal first view, sweep it away completely, then start actual cursor jobs.
       if (elapsed < 2400 / speed) {
         const conceal = clamp((elapsed - 700 / speed) / (1400 / speed));
@@ -139,33 +152,61 @@ export function createSwarm(root: HTMLElement, layer: HTMLElement, update: (done
             window.scrollTo(0, Math.abs(delta) < 3 ? goal : scrollY + delta * (1 - Math.exp(-dt / 90)));
           }
         }
-        operators.forEach((op, index) => {
+        // Operators with fewer completed jobs get first choice; each target has exactly one owner.
+        [...operators].sort((a, b) => a.jobs - b.jobs).forEach(op => {
           op.cursor.style.opacity = "1";
-          if (op.phase === "idle" && elapsed > (2400 + index * 140) / speed) claim(op, now);
+          if (op.phase === "idle" && elapsed > 2400 / speed + op.ready) claim(op, now);
           const item = op.item;
-          if (!item) return;
-          const box = item.el.getBoundingClientRect();
+          if (!item) {
+            // Stay visibly active while another scene is being revealed; never park offscreen.
+            if (now > op.idleUntil) {
+              op.tx = 24 + Math.random() * Math.max(1, innerWidth - 115);
+              op.ty = 85 + Math.random() * Math.max(1, innerHeight - 230);
+              op.idleUntil = now + (450 + Math.random() * 800) / speed;
+            }
+            const follow = 1 - Math.exp(-dt / (220 * op.pace / speed));
+            op.x += (op.tx - op.x) * follow + Math.sin(now / 230 + op.seed) * .35;
+            op.y += (op.ty - op.y) * follow + Math.cos(now / 280 + op.seed) * .35;
+            op.cursor.dataset.phase = "idle";
+            op.cursor.style.transform = `translate3d(${op.x}px,${op.y}px,0)`;
+            return;
+          }
+          const box = rect(item.el);
           positionOutline(op, box);
           const p = clamp((now - op.start) / op.duration);
           if (op.phase === "move") {
-            const u = ease(p), dx = op.tx - op.fx, dy = op.ty - op.fy, distance = Math.hypot(dx, dy) || 1;
-            const curve = Math.sin(Math.PI * u) * op.bend;
+            const travel = clamp(p / .8);
+            const u = p < .8 ? ease(travel) * 1.025 : 1.025 - .025 * ease((p - .8) / .2);
+            const dx = op.tx - op.fx, dy = op.ty - op.fy, distance = Math.hypot(dx, dy) || 1;
+            const curve = Math.sin(Math.PI * travel) * op.bend + Math.sin(2 * Math.PI * travel) * op.bend * .2;
             op.x = op.fx + dx * u - dy / distance * curve;
             op.y = op.fy + dy * u + dx / distance * curve;
             if (p === 1) { op.phase = "dwell"; op.start = now; op.duration = (150 + Math.random() * 250) / speed; op.outline.hidden = false; }
-          } else if (op.phase === "dwell" && p === 1) {
+          } else if (op.phase === "dwell") {
+            op.x = op.tx + Math.sin(now / 90 + op.seed) * .7;
+            op.y = op.ty + Math.cos(now / 110 + op.seed) * .5;
+            if (p === 1) {
             op.cursor.classList.add("swarm-click");
             const ripple = make("swarm-ripple", op.cursor);
             ripple.addEventListener("animationend", () => ripple.remove(), { once: true });
             op.phase = "build"; op.start = now; op.duration = (500 + Math.min(box.width, 900) * .7) * op.pace / speed;
+            }
           } else if (op.phase === "build") {
-            item.el.style.setProperty("clip-path", `inset(0 ${(1 - p) * 100}% 0 0)`, "important");
-            op.scan.style.left = `${p * 100}%`;
+            const reveal = ease(p);
+            item.el.style.setProperty("clip-path", `inset(0 ${(1 - reveal) * 100}% 0 0)`, "important");
+            op.scan.style.left = `${reveal * 100}%`;
+            const follow = 1 - Math.exp(-dt / 70);
+            op.x += (clamp(box.left + box.width * reveal, 16, innerWidth - 90) - op.x) * follow;
+            op.y += (clamp(box.top + box.height * (.5 + .18 * Math.sin(p * 8 + op.seed)), 72, innerHeight - 120) - op.y) * follow;
             if (now - op.start > 140) op.cursor.classList.remove("swarm-click");
             if (p === 1) {
-              item.state = "done"; done++; op.item = undefined; op.phase = "idle"; op.outline.hidden = true;
+              item.state = "done"; done++; op.jobs++; op.cursor.dataset.jobs = String(op.jobs);
+              op.item = undefined; op.phase = "idle"; op.outline.hidden = true;
+              delete op.cursor.dataset.target;
             }
           }
+          op.cursor.dataset.phase = op.phase;
+          op.x = clamp(op.x, 8, innerWidth - 82); op.y = clamp(op.y, 60, innerHeight - 105);
           op.cursor.style.transform = `translate3d(${op.x}px,${op.y}px,0)`;
         });
       }
