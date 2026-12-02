@@ -57,10 +57,10 @@ describe("Swarm cleanup", () => {
     const tick = (ms: number) => callback?.(base + ms);
     tick(2300);
     expect(target.style.clipPath).toBe("inset(0 0 0 100%)");
-    tick(2500); tick(5000); tick(6000); tick(8000);
+    [2500, 2700, 5000, 6000, 8000, 9000, 10000, 11000].forEach(tick);
     expect(update).toHaveBeenCalledWith(1, 1, true);
     expect(click).not.toHaveBeenCalled();
-    tick(10000);
+    tick(13000);
     expect(layer.childElementCount).toBe(0);
     expect(target.style.clipPath).toBe("");
     expect(root.hasAttribute("data-swarm-running")).toBe(false);
@@ -78,6 +78,21 @@ describe("Swarm cleanup", () => {
     expect(document.documentElement.style.overflow).toBe("");
     history.replaceState({}, "", "/"); engine.start({ order: [".target"] });
     expect(layer.querySelectorAll(".swarm-cursor")).toHaveLength(7);
+    engine.stop();
+  });
+  it("lets all seven operators claim separate visible targets in parallel", () => {
+    history.replaceState({}, "", "/");
+    const root = document.createElement("div"), layer = document.createElement("div");
+    root.innerHTML = Array.from({ length: 9 }, (_, i) => `<div class="target" data-i="${i}"></div>`).join("");
+    root.querySelectorAll<HTMLElement>(".target").forEach((el, i) => vi.spyOn(el, "getBoundingClientRect").mockReturnValue({ x: 20, y: 100 + i * 40, left: 20, top: 100 + i * 40, right: 220, bottom: 130 + i * 40, width: 200, height: 30, toJSON: () => ({}) }));
+    let callback: FrameRequestCallback | undefined;
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation(fn => { callback = fn; return 1; });
+    const base = performance.now(), engine = createSwarm(root, layer, () => {});
+    engine.start({ order: [".target"] });
+    callback?.(base + 3000);
+    const claimed = [...layer.querySelectorAll<HTMLElement>(".swarm-cursor")].map(c => c.dataset["target"]);
+    expect(claimed.filter(Boolean)).toHaveLength(7);
+    expect(new Set(claimed).size).toBe(7);
     engine.stop();
   });
 });

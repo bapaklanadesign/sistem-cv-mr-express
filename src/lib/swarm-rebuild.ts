@@ -67,6 +67,7 @@ export function createSwarm(root: HTMLElement, layer: HTMLElement, update: (done
     };
     const sweep = make("swarm-sweep");
     const count = clamp(Math.floor(config.cursorCount) || 7, 1, 14);
+    layer.dataset["operators"] = String(count);
     const operators: Operator[] = Array.from({ length: count }, (_, i) => {
       const cursor = make("swarm-cursor");
       const color = config.colors[i % config.colors.length] ?? swarmDefaults.colors[0] ?? "var(--primary)";
@@ -77,7 +78,7 @@ export function createSwarm(root: HTMLElement, layer: HTMLElement, update: (done
       const outline = make("swarm-outline"); outline.style.setProperty("--operator-color", color); outline.hidden = true;
       const scan = make("swarm-scan", outline);
       const x = i % 2 ? innerWidth + 60 : -80, y = 80 + Math.random() * Math.max(1, innerHeight - 200);
-      cursor.dataset.jobs = "0";
+      cursor.dataset["jobs"] = "0";
       return { cursor, outline, scan, phase: "idle", x, y, fx: x, fy: y, tx: x, ty: y, start: 0, duration: 0, bend: 0, pace: .65 + Math.random() * .85,
         seed: i * 2.4 + Math.random(), jobs: 0, ready: Math.random() * 200 / speed, idleUntil: 0 };
     });
@@ -126,7 +127,7 @@ export function createSwarm(root: HTMLElement, layer: HTMLElement, update: (done
       const distance = Math.hypot(op.tx - op.x, op.ty - op.y);
       op.duration = clamp((400 + distance * .8) * op.pace / speed, 180, 2200);
       op.bend = (Math.random() < .5 ? -1 : 1) * (35 + Math.random() * 80 + Math.min(distance, 400) * .18); op.start = now;
-      op.cursor.dataset.target = String(items.indexOf(item));
+      op.cursor.dataset["target"] = String(items.indexOf(item));
     };
     update(0, targets.length, true);
     const tick = (now: number) => {
@@ -167,7 +168,7 @@ export function createSwarm(root: HTMLElement, layer: HTMLElement, update: (done
             const follow = 1 - Math.exp(-dt / (220 * op.pace / speed));
             op.x += (op.tx - op.x) * follow + Math.sin(now / 230 + op.seed) * .35;
             op.y += (op.ty - op.y) * follow + Math.cos(now / 280 + op.seed) * .35;
-            op.cursor.dataset.phase = "idle";
+            op.cursor.dataset["phase"] = "idle";
             op.cursor.style.transform = `translate3d(${op.x}px,${op.y}px,0)`;
             return;
           }
@@ -200,12 +201,12 @@ export function createSwarm(root: HTMLElement, layer: HTMLElement, update: (done
             op.y += (clamp(box.top + box.height * (.5 + .18 * Math.sin(p * 8 + op.seed)), 72, innerHeight - 120) - op.y) * follow;
             if (now - op.start > 140) op.cursor.classList.remove("swarm-click");
             if (p === 1) {
-              item.state = "done"; done++; op.jobs++; op.cursor.dataset.jobs = String(op.jobs);
+              item.state = "done"; done++; op.jobs++; op.cursor.dataset["jobs"] = String(op.jobs);
               op.item = undefined; op.phase = "idle"; op.outline.hidden = true;
-              delete op.cursor.dataset.target;
+              delete op.cursor.dataset["target"];
             }
           }
-          op.cursor.dataset.phase = op.phase;
+          op.cursor.dataset["phase"] = op.phase;
           op.x = clamp(op.x, 8, innerWidth - 82); op.y = clamp(op.y, 60, innerHeight - 105);
           op.cursor.style.transform = `translate3d(${op.x}px,${op.y}px,0)`;
         });
