@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createSwarm, isSwarmLanding } from "@/lib/swarm-rebuild";
 describe("Swarm landing-only boundary", () => {
-  it("allows only the public homepage", () => expect(isSwarmLanding("/")).toBe(true));
-  it.each(["/dashboard", "/dashboard-packing", "/dashboard-pembukuan", "/admin", "/admin/users", "/superadmin", "/login", "/register", "/auth", "/settings", "/setup", "/profil", "/pengguna", "/packing-list", "/transaksi", "/laporan", "/scan-koli", "/t/code", "/lacak/token", "/kontak", "/unknown"])("never starts on %s", (path) => expect(isSwarmLanding(path)).toBe(false));
+  it.each(["/", "/layanan", "/tentang-kami", "/rute-pengiriman", "/kontak"])("allows public promotion page %s", (path) => expect(isSwarmLanding(path)).toBe(true));
+  it.each(["/dashboard", "/dashboard-packing", "/dashboard-pembukuan", "/admin", "/admin/users", "/superadmin", "/login", "/register", "/auth", "/settings", "/setup", "/profil", "/pengguna", "/packing-list", "/transaksi", "/laporan", "/scan-koli", "/t/code", "/lacak/token", "/kontak/extra", "/unknown"])("never starts on %s", (path) => expect(isSwarmLanding(path)).toBe(false));
 });
 
 describe("Swarm cleanup", () => {
@@ -73,7 +73,7 @@ describe("Swarm cleanup", () => {
     vi.spyOn(window, "requestAnimationFrame").mockImplementation(fn => { callback = fn; return 1; });
     const engine = createSwarm(root, layer, () => {});
     engine.start({ order: [".target"] });
-    history.replaceState({}, "", "/dashboard"); callback?.(performance.now());
+    history.replaceState({}, "", "/layanan"); callback?.(performance.now());
     expect(layer.childElementCount).toBe(0);
     expect(document.documentElement.style.overflow).toBe("");
     history.replaceState({}, "", "/"); engine.start({ order: [".target"] });

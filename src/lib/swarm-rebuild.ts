@@ -1,4 +1,6 @@
-export const isSwarmLanding = (pathname: string) => pathname === "/";
+/** Public promotion pages only; any unknown or internal path stays animation-free. */
+export const swarmPages = ["/", "/layanan", "/tentang-kami", "/rute-pengiriman", "/kontak"] as const;
+export const isSwarmLanding = (pathname: string) => (swarmPages as readonly string[]).includes(pathname);
 
 export type SwarmConfig = {
   cursorCount: number; colors: string[]; speed: number; duration: number;
@@ -8,7 +10,7 @@ export const swarmDefaults: SwarmConfig = {
   cursorCount: 7,
   colors: ["var(--swarm-red)", "var(--swarm-blue)", "var(--swarm-cyan)", "var(--swarm-green)", "var(--swarm-yellow)", "var(--swarm-purple)", "var(--swarm-orange)"],
   speed: 1, duration: 180000, auto: true,
-  order: [".j-backdrop", ".j-nav .j-logo", ".j-links a", ".j-btn-sm", ".j-burger", ".j-hero > *", ".j-cue", ".j-blk:not(.j-hero):not(.j-cue) > *", ".j-sec .j-eyebrow", ".j-sec h2", ".j-sec .j-lead", ".j-adv-card", ".j-map", ".j-note", ".j-collage", ".j-more", ".j-cta-sec .j-btn", ".j-phone", ".s-foot-grid > *", ".s-foot-base"],
+  order: [".j-backdrop", ".j-nav .j-logo", ".j-links a", ".j-btn-sm", ".j-burger", ".s-hero > img", ".s-hero-in > *", ".j-hero > *", ".j-cue", ".j-blk:not(.j-hero):not(.j-cue) > *", ".site-page main .j-wrap > *", ".j-sec .j-eyebrow", ".j-sec h2", ".j-sec .j-lead", ".j-adv-card", ".j-map", ".j-note", ".j-collage", ".j-more", ".j-cta-sec .j-btn", ".j-phone", ".s-foot-grid > *", ".s-foot-base"],
 };
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = (v: number) => v < .5 ? 4 * v ** 3 : 1 - (-2 * v + 2) ** 3 / 2;
@@ -34,6 +36,7 @@ export function createSwarm(root: HTMLElement, layer: HTMLElement, update: (done
   const start = (options: Partial<SwarmConfig> = {}) => {
     stop();
     if (!isSwarmLanding(location.pathname) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const path = location.pathname;
     const config = { ...swarmDefaults, ...options };
     const speed = clamp(config.speed || 1, .1, 10);
     const elements = [...new Set(config.order.flatMap(selector => [...root.querySelectorAll<HTMLElement>(selector)]))];
@@ -54,7 +57,7 @@ export function createSwarm(root: HTMLElement, layer: HTMLElement, update: (done
     addEventListener("resize", onResize);
     restore.push(() => {
       removeEventListener("resize", onResize);
-      if (isSwarmLanding(location.pathname)) window.scrollTo(scroll.x, scroll.y);
+      if (location.pathname === path) window.scrollTo(scroll.x, scroll.y);
     });
     // A single scoped flag makes hidden scroll-story captions measurable without changing their final styles.
     const previousFlag = root.hasAttribute("data-swarm-running");
@@ -131,7 +134,7 @@ export function createSwarm(root: HTMLElement, layer: HTMLElement, update: (done
     };
     update(0, targets.length, true);
     const tick = (now: number) => {
-      if (!running || !isSwarmLanding(location.pathname)) { stop(); return; }
+      if (!running || location.pathname !== path) { stop(); return; }
       const elapsed = now - begin, dt = Math.min(64, now - lastTime); lastTime = now;
       boxes.clear();
       // Preserve the normal first view, sweep it away completely, then start actual cursor jobs.

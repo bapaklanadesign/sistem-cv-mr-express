@@ -18,3 +18,7 @@
 - [x] Improve curved travel, overshoot, settling, idle motion and scan-following interaction.
 - [x] Distribute visible targets across seven real operators without queue blocking.
 - [x] Test parallel jobs, completion, skip and desktop/mobile visual motion.
+
+# Promotion pages Swarm Rebuild
+- [x] Apply the same cursor count and build order to Layanan, Tentang Kami, Rute Pengiriman and Kontak.
+- [x] Verify each promotion page, page switching cleanup and internal exclusion.
