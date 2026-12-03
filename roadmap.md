@@ -22,3 +22,7 @@
 # Promotion pages Swarm Rebuild
 - [x] Apply the same cursor count and build order to Layanan, Tentang Kami, Rute Pengiriman and Kontak.
 - [x] Verify each promotion page, page switching cleanup and internal exclusion.
+
+# Homepage animation performance
+- [x] Measure frame rate, long tasks and memory on desktop and throttled mobile.
+- [x] Reduce per-frame style writes and pause redundant backdrop work while Swarm Rebuild runs.

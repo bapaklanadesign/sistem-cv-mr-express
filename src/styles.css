@@ -657,7 +657,7 @@
 .swarm-click .swarm-arrow { transform: scale(.78); }
 .swarm-ripple { position: absolute; width: 10px; height: 10px; top: -5px; left: -5px; border: 2px solid currentColor; border-radius: 50%; animation: swarm-ripple .6s ease-out forwards; }
 @keyframes swarm-ripple { to { transform: scale(5); opacity: 0; } }
-.swarm-outline { position: absolute; border: 1.5px dashed var(--operator-color); border-radius: 6px; background: color-mix(in oklab, var(--operator-color) 6%, transparent); overflow: hidden; }
+.swarm-outline { position: absolute; top: 0; left: 0; will-change: transform; border: 1.5px dashed var(--operator-color); border-radius: 6px; background: color-mix(in oklab, var(--operator-color) 6%, transparent); overflow: hidden; }
 .swarm-scan { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--swarm-cyan); box-shadow: var(--swarm-scan-shadow); }
 .swarm-sweep { position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--swarm-cyan); box-shadow: var(--swarm-scan-shadow); opacity: 0; }
 .swarm-hud { position: fixed; z-index: 10001; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); left: calc(12px + env(safe-area-inset-left, 0px)); width: min(180px, calc(100vw - 164px)); display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--background); color: var(--foreground); font: 600 11px/1.5 monospace; }

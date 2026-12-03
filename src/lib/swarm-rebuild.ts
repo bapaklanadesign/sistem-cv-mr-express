@@ -65,6 +65,12 @@ export function createSwarm(root: HTMLElement, layer: HTMLElement, update: (done
     restore.push(() => { if (!previousFlag) root.removeAttribute("data-swarm-running"); });
     targets.forEach(el => saveStyle(el, "clip-path"));
     window.scrollTo(0, 0);
+    // Write styles only when the rounded value changes, avoiding needless style recalculation per frame.
+    const written = new WeakMap<HTMLElement, Record<string, string>>();
+    const put = (el: HTMLElement, key: string, value: string, important = false) => {
+      const cache = written.get(el) ?? {}; if (cache[key] === value) return;
+      cache[key] = value; written.set(el, cache); el.style.setProperty(key, value, important ? "important" : "");
+    };
     const make = (cls: string, parent = layer) => {
       const el = document.createElement("div"); el.className = cls; parent.append(el); return el;
     };
@@ -101,8 +107,8 @@ export function createSwarm(root: HTMLElement, layer: HTMLElement, update: (done
       return clamp(box.top + scrollY - innerHeight * .28, 0, document.documentElement.scrollHeight - innerHeight);
     };
     const positionOutline = (op: Operator, box: DOMRect) => {
-      op.outline.style.left = `${box.left}px`; op.outline.style.top = `${box.top}px`;
-      op.outline.style.width = `${box.width}px`; op.outline.style.height = `${box.height}px`;
+      put(op.outline, "transform", `translate3d(${box.left.toFixed(1)}px,${box.top.toFixed(1)}px,0)`);
+      put(op.outline, "width", `${box.width.toFixed(1)}px`); put(op.outline, "height", `${box.height.toFixed(1)}px`);
     };
     // Read layout once per target per frame; an offscreen queue head must not block visible jobs.
     const boxes = new Map<HTMLElement, DOMRect>();
@@ -140,11 +146,11 @@ export function createSwarm(root: HTMLElement, layer: HTMLElement, update: (done
       // Preserve the normal first view, sweep it away completely, then start actual cursor jobs.
       if (elapsed < 2400 / speed) {
         const conceal = clamp((elapsed - 700 / speed) / (1400 / speed));
-        sweep.style.transform = `translateY(${conceal * innerHeight}px)`;
-        sweep.style.opacity = elapsed > 700 / speed && conceal < 1 ? "1" : "0";
+        put(sweep, "transform", `translate3d(0,${(conceal * innerHeight).toFixed(1)}px,0)`);
+        put(sweep, "opacity", elapsed > 700 / speed && conceal < 1 ? "1" : "0");
         targets.forEach((el, i) => {
           const p = clamp((conceal - i / targets.length * .45) / .55);
-          if (conceal > 0) el.style.setProperty("clip-path", `inset(0 0 0 ${p * 100}%)`, "important");
+          if (conceal > 0) put(el, "clip-path", `inset(0 0 0 ${+(p * 100).toFixed(1)}%)`, true);
         });
       } else {
         sweep.hidden = true;
@@ -158,7 +164,7 @@ export function createSwarm(root: HTMLElement, layer: HTMLElement, update: (done
         }
         // Operators with fewer completed jobs get first choice; each target has exactly one owner.
         [...operators].sort((a, b) => a.jobs - b.jobs).forEach(op => {
-          op.cursor.style.opacity = "1";
+          put(op.cursor, "opacity", "1");
           if (op.phase === "idle" && elapsed > 2400 / speed + op.ready) claim(op, now);
           const item = op.item;
           if (!item) {
@@ -172,7 +178,7 @@ export function createSwarm(root: HTMLElement, layer: HTMLElement, update: (done
             op.x += (op.tx - op.x) * follow + Math.sin(now / 230 + op.seed) * .35;
             op.y += (op.ty - op.y) * follow + Math.cos(now / 280 + op.seed) * .35;
             op.cursor.dataset["phase"] = "idle";
-            op.cursor.style.transform = `translate3d(${op.x}px,${op.y}px,0)`;
+            put(op.cursor, "transform", `translate3d(${op.x.toFixed(1)}px,${op.y.toFixed(1)}px,0)`);
             return;
           }
           const box = rect(item.el);
@@ -197,8 +203,8 @@ export function createSwarm(root: HTMLElement, layer: HTMLElement, update: (done
             }
           } else if (op.phase === "build") {
             const reveal = ease(p);
-            item.el.style.setProperty("clip-path", `inset(0 ${(1 - reveal) * 100}% 0 0)`, "important");
-            op.scan.style.left = `${reveal * 100}%`;
+            put(item.el, "clip-path", `inset(0 ${+((1 - reveal) * 100).toFixed(1)}% 0 0)`, true);
+            put(op.scan, "left", `${+(reveal * 100).toFixed(1)}%`);
             const follow = 1 - Math.exp(-dt / 70);
             op.x += (clamp(box.left + box.width * reveal, 16, innerWidth - 90) - op.x) * follow;
             op.y += (clamp(box.top + box.height * (.5 + .18 * Math.sin(p * 8 + op.seed)), 72, innerHeight - 120) - op.y) * follow;
@@ -211,13 +217,13 @@ export function createSwarm(root: HTMLElement, layer: HTMLElement, update: (done
           }
           op.cursor.dataset["phase"] = op.phase;
           op.x = clamp(op.x, 8, innerWidth - 82); op.y = clamp(op.y, 60, innerHeight - 105);
-          op.cursor.style.transform = `translate3d(${op.x}px,${op.y}px,0)`;
+          put(op.cursor, "transform", `translate3d(${op.x.toFixed(1)}px,${op.y.toFixed(1)}px,0)`);
         });
       }
       if (done !== lastDone) { update(done, targets.length, true); lastDone = done; }
       if (done === items.length) {
         if (!finish) finish = now;
-        operators.forEach(op => { op.cursor.style.opacity = "0"; });
+        operators.forEach(op => put(op.cursor, "opacity", "0"));
         window.scrollTo(0, scrollY * (1 - Math.min(1, dt / 100)));
         if (now - finish > 1600 / speed) { stop(); return; }
       }

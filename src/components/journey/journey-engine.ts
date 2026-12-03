@@ -200,7 +200,7 @@ export function mountJourney(o: JourneyOptions) {
   const onResize = () => { layout(); renderer?.resize(maxDpr()); };
   addEventListener("pointermove", onMove); addEventListener("resize", onResize);
 
-  let value = 0, vel = 0, t0 = performance.now(), last = t0, intro = reduced ? 1 : 0, prevF = 0, raf = 0, started = false, disposed = false;
+  let value = 0, vel = 0, t0 = performance.now(), last = t0, intro = reduced ? 1 : 0, prevF = 0, raf = 0, started = false, disposed = false, lastSwarmDraw = 0;
   const step = (now: number) => {
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     const target = Math.min(1, Math.max(0, (scrollY - top()) / range()));
@@ -214,6 +214,10 @@ export function mountJourney(o: JourneyOptions) {
     const { f, i0, i1, mix } = frameState(p, o.frames.length), { i, local } = sceneOf(p);
     const pulse = reduced ? 0 : Math.min(1, Math.abs(vel) / 1.5);
     const hidden = scrollY > top() + storyH + innerHeight;
+    // While Swarm Rebuild owns the page, draw the backdrop at ~20 fps and skip caption writes it overrides.
+    const swarm = o.root.hasAttribute("data-swarm-running");
+    if (swarm && now - lastSwarmDraw < 50) return;
+    if (swarm) lastSwarmDraw = now;
     if (renderer && !hidden) {
       const sp = sceneParams(p, pulse);
       renderer.render(i0, i1, { ...sp, grain: sp.grain * (reduced ? .5 : 1), dissolve: 0, time, progress: p, mix,
@@ -223,7 +227,7 @@ export function mountJourney(o: JourneyOptions) {
       if (u && o.fallback.dataset["u"] !== u) { o.fallback.dataset["u"] = u; o.fallback.src = u; }
     }
     prevF = f;
-    blocks.forEach((list, si) => list.forEach(({ el, win }) => {
+    if (!swarm) blocks.forEach((list, si) => list.forEach(({ el, win }) => {
       const l = si === i ? local : si < i ? 5 : -5;
       const { opacity, offset } = blockState(win, l);
       el.style.opacity = opacity.toFixed(3);
